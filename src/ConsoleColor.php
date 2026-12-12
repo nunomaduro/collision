@@ -23,7 +23,7 @@ class ConsoleColor
 
     public const RESET_STYLE = 0;
 
-    private bool $forceStyle = false;
+    private ?bool $forceStyle = null;
 
     /** @var array */
     private const STYLES = [
@@ -83,7 +83,7 @@ class ConsoleColor
      */
     public function apply(array|string $style, string $text): string
     {
-        if (! $this->isStyleForced() && ! $this->isSupported()) {
+        if ($this->forceStyle === false || (! $this->isStyleForced() && ! $this->isSupported())) {
             return $text;
         }
 
@@ -124,7 +124,7 @@ class ConsoleColor
 
     public function isStyleForced(): bool
     {
-        return $this->forceStyle;
+        return $this->forceStyle === true;
     }
 
     public function setThemes(array $themes): void

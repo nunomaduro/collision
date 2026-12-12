@@ -294,6 +294,37 @@ EOF;
         );
     }
 
+    #[Test]
+    public function it_does_not_color_the_code_snippet_when_the_output_is_not_decorated(): void
+    {
+        $inspector = new Inspector(HelloWorldFile1::say());
+
+        $output = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, false);
+
+        // Simulate a terminal, where the snippet would normally be colored
+        $colorMock = $this->createPartialMock(ConsoleColor::class, ['isSupported']);
+        $colorMock->method('isSupported')->willReturn(true);
+
+        $writer = new Writer(new NullSolutionsRepository, $output, null, new Highlighter($colorMock));
+
+        $writer->write($inspector);
+
+        $this->assertStringNotContainsString("\e[", $output->fetch());
+    }
+
+    #[Test]
+    public function it_colors_the_code_snippet_when_the_output_is_decorated(): void
+    {
+        $inspector = new Inspector(HelloWorldFile1::say());
+
+        $output = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, true);
+        $writer = new Writer(new NullSolutionsRepository, $output);
+
+        $writer->write($inspector);
+
+        $this->assertStringContainsString("\e[", $output->fetch());
+    }
+
     protected function createWriter()
     {
         $output = new BufferedOutput;

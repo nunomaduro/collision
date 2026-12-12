@@ -264,6 +264,8 @@ final class Writer
             $line = (int) $frame->getLine();
             $this->render('at <fg=green>'.$file.'</>'.':<fg=green>'.$line.'</>');
 
+            $this->highlighter->setDecorated($this->output->isDecorated());
+
             $content = $this->highlighter->highlight((string) $frame->getFileContents(), (int) $frame->getLine());
 
             $this->output->writeln($content);

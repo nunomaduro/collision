@@ -98,6 +98,15 @@ final class Highlighter
     }
 
     /**
+     * Forces the snippet styling on or off, following the decoration
+     * setting of the output it will be written to.
+     */
+    public function setDecorated(bool $decorated): void
+    {
+        $this->color->setForceStyle($decorated);
+    }
+
+    /**
      * Highlights the provided content.
      */
     public function highlight(string $content, int $line): string
