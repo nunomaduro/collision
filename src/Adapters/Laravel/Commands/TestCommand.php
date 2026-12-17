@@ -16,8 +16,11 @@ use ParaTest\Options;
 use ParaTest\ParaTestCommand;
 use RuntimeException;
 use SebastianBergmann\Environment\Console;
+use Symfony\Component\Console\Exception\ExceptionInterface;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Input\InputDefinition;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\Process;
 
@@ -63,6 +66,36 @@ class TestCommand extends Command
         parent::__construct();
 
         $this->ignoreValidationErrors();
+    }
+
+    /**
+     * Run the console command.
+     *
+     * PHPUnit and ParaTest options and test paths are not part of this command's
+     * definition, and Symfony stops parsing at the first of them. Keep parsing past
+     * them, so this command's own options work in any position.
+     */
+    public function run(InputInterface $input, OutputInterface $output): int
+    {
+        if ($input instanceof ArgvInput) {
+            $interactive = $input->isInteractive();
+
+            $input = new class(['artisan', ...$input->getRawTokens()]) extends ArgvInput
+            {
+                protected function parseToken(string $token, bool $parseOptions): bool
+                {
+                    try {
+                        return parent::parseToken($token, $parseOptions);
+                    } catch (ExceptionInterface) {
+                        return $parseOptions;
+                    }
+                }
+            };
+
+            $input->setInteractive($interactive);
+        }
+
+        return parent::run($input, $output);
     }
 
     /**

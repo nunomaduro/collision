@@ -136,6 +136,7 @@ EOF
 
         $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--group', 'environmentNoCVParallel']);
         $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--recreate-databases', '--group', 'environmentNoCVParallelRecreate']);
+        $this->runTests(['./tests/LaravelApp/artisan', 'test', '--group', 'environmentNoCVParallelRecreate', '--parallel', '--recreate-databases']);
         $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--drop-databases', '--group', 'environmentNoCVParallelDrop']);
 
         // With Custom Variables (-c)
