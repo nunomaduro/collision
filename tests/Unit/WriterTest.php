@@ -294,6 +294,21 @@ EOF;
         );
     }
 
+    #[Test]
+    public function it_does_not_color_the_editor_when_the_output_is_not_decorated(): void
+    {
+        $color = $this->createPartialMock(ConsoleColor::class, ['isSupported']);
+        $color->method('isSupported')->willReturn(true);
+
+        $writer = new Writer(new NullSolutionsRepository, new BufferedOutput, null, new Highlighter($color));
+        $writer->write(new Inspector(HelloWorldFile1::say()));
+
+        $output = $writer->getOutput()->fetch();
+
+        $this->assertStringContainsString('return new FakeException', $output);
+        $this->assertStringNotContainsString("\e[", $output);
+    }
+
     protected function createWriter()
     {
         $output = new BufferedOutput;
