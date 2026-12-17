@@ -43,6 +43,7 @@ use PHPUnit\Event\TestRunner\ExecutionStarted;
 use PHPUnit\Event\TestRunner\WarningTriggered as TestRunnerWarningTriggered;
 use PHPUnit\Framework\IncompleteTestError;
 use PHPUnit\Framework\SkippedWithMessageException;
+use PHPUnit\TestRunner\IssueFilter;
 use PHPUnit\TestRunner\TestResult\Facade;
 use PHPUnit\TextUI\Configuration\Registry;
 use Symfony\Component\Console\Input\ArgvInput;
@@ -262,6 +263,21 @@ final class DefaultPrinter
     }
 
     /**
+     * Whether PHPUnit reports the given issue, according to the `<source>` settings
+     * such as `restrictWarnings` and `ignoreSuppressionOfWarnings`.
+     *
+     * PHPUnit below 11.4 has no `IssueFilter`, so every issue is reported there.
+     */
+    private function shouldBeProcessed(DeprecationTriggered|NoticeTriggered|PhpDeprecationTriggered|PhpNoticeTriggered|PhpWarningTriggered|WarningTriggered $event): bool
+    {
+        if (! class_exists(IssueFilter::class)) {
+            return true;
+        }
+
+        return (new IssueFilter(Registry::get()->source()))->shouldBeProcessed($event);
+    }
+
+    /**
      * Listen to the test errored event.
      */
     public function testBeforeFirstTestMethodErrored(BeforeFirstTestMethodErrored $event): void
@@ -328,6 +344,10 @@ final class DefaultPrinter
      */
     public function testPhpDeprecationTriggered(PhpDeprecationTriggered $event): void
     {
+        if (! $this->shouldBeProcessed($event)) {
+            return;
+        }
+
         $throwable = ThrowableBuilder::from(new TestOutcome($event->message()));
 
         $this->ensureCaseBoundary($event->test());
@@ -339,6 +359,10 @@ final class DefaultPrinter
      */
     public function testPhpNoticeTriggered(PhpNoticeTriggered $event): void
     {
+        if (! $this->shouldBeProcessed($event)) {
+            return;
+        }
+
         $throwable = ThrowableBuilder::from(new TestOutcome($event->message()));
 
         $this->ensureCaseBoundary($event->test());
@@ -350,6 +374,10 @@ final class DefaultPrinter
      */
     public function testPhpWarningTriggered(PhpWarningTriggered $event): void
     {
+        if (! $this->shouldBeProcessed($event)) {
+            return;
+        }
+
         $throwable = ThrowableBuilder::from(new TestOutcome($event->message()));
 
         $this->ensureCaseBoundary($event->test());
@@ -372,6 +400,10 @@ final class DefaultPrinter
      */
     public function testDeprecationTriggered(DeprecationTriggered $event): void
     {
+        if (! $this->shouldBeProcessed($event)) {
+            return;
+        }
+
         $throwable = ThrowableBuilder::from(new TestOutcome($event->message()));
 
         $this->ensureCaseBoundary($event->test());
@@ -404,6 +436,10 @@ final class DefaultPrinter
      */
     public function testNoticeTriggered(NoticeTriggered $event): void
     {
+        if (! $this->shouldBeProcessed($event)) {
+            return;
+        }
+
         $throwable = ThrowableBuilder::from(new TestOutcome($event->message()));
 
         $this->ensureCaseBoundary($event->test());
@@ -415,6 +451,10 @@ final class DefaultPrinter
      */
     public function testWarningTriggered(WarningTriggered $event): void
     {
+        if (! $this->shouldBeProcessed($event)) {
+            return;
+        }
+
         $throwable = ThrowableBuilder::from(new TestOutcome($event->message()));
 
         $this->ensureCaseBoundary($event->test());

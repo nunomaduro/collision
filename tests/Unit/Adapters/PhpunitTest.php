@@ -10,6 +10,7 @@ use PHPUnit\Event\Telemetry\Info;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\TestRunner\IssueFilter;
 use PHPUnit\TestRunner\TestResult\TestResult as PHPUnitTestResult;
 use Symfony\Component\Process\Process;
 
@@ -85,7 +86,7 @@ This is an unexpected output
    PASS  LaravelApp\\tests\Feature\ExampleWithUnexpectedOutputTest
   ✓ pass example
 
-  Tests:    2 deprecated, 2 warnings, 1 risky, 1 incomplete, 2 notices, 1 todo, 1 skipped, 8 passed (15 assertions)
+  Tests:    1 deprecated, 2 warnings, 1 risky, 1 incomplete, 2 notices, 1 todo, 1 skipped, 9 passed (15 assertions)
   Duration:
 EOF,
             $output
@@ -160,7 +161,7 @@ EOF,
         ]);
 
         $this->assertConsoleOutputContainsString(
-            'Tests:    2 deprecated, 2 warnings, 1 risky, 1 incomplete, 2 notices, 1 todo, 1 skipped, 9 passed (16 assertions)',
+            'Tests:    1 deprecated, 2 warnings, 1 risky, 1 incomplete, 2 notices, 1 todo, 1 skipped, 10 passed (16 assertions)',
             $output
         );
 
@@ -295,5 +296,35 @@ EOF;
             'Bar',
             $process->getOutput()
         );
+    }
+
+    #[Test]
+    public function it_hides_warnings_that_phpunit_does_not_report(): void
+    {
+        if (! class_exists(IssueFilter::class)) {
+            $this->markTestSkipped('PHPUnit below 11.4 has no issue filter.');
+        }
+
+        $process = new Process([
+            './vendor/bin/phpunit',
+            '-c',
+            'tests/TestCaseWithRestrictedWarnings/phpunit.xml',
+            'tests/TestCaseWithRestrictedWarnings',
+            '--no-output',
+            '--colors=never',
+        ], __DIR__.'/../../..', [
+            'COLLISION_PRINTER' => 'DefaultPrinter',
+            'COLLISION_IGNORE_DURATION' => 'true',
+        ]);
+
+        $process->run();
+
+        $this->assertConsoleOutputContainsString(<<<'OUTPUT'
+               WARN  TestCaseWithRestrictedWarnings\WarningTest
+              ! warning inside the source → Undefined array key "inside"
+              ✓ warning outside the source
+
+              Tests:    1 warning, 1 passed (2 assertions)
+            OUTPUT, $process->getOutput());
     }
 }
