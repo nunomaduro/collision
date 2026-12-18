@@ -50,7 +50,11 @@ class ArtisanTestCommandTest extends TestCase
     #[Test]
     public function test_exactly_coverage(): void
     {
-        $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--coverage', '--exactly=0', '--group', 'coverage'], 0);
+        $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--coverage', '--group', 'coverage'], 0);
+        $this->assertMatchesRegularExpression('/Total: ([\d.]+) %/', $output);
+        preg_match('/Total: ([\d.]+) %/', $output, $matches);
+
+        $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--coverage', '--exactly='.$matches[1], '--group', 'coverage'], 0);
         $this->assertStringContainsString('Total: ', $output);
         $this->assertStringNotContainsString('Code coverage not exactly', $output);
 
