@@ -126,6 +126,13 @@ EOF
         $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--profile', '--filter=test_pass_example']);
     }
 
+    #[Test]
+    public function test_console_options(): void
+    {
+        $this->runTests(['./tests/LaravelApp/artisan', 'test', '--no-interaction', '--verbose', '--filter=test_pass_example']);
+        $this->runTests(['./tests/LaravelApp/artisan', 'test', '-n', '--parallel', '--filter=test_pass_example']);
+    }
+
     #[AfterClass]
     public static function cleanUp()
     {

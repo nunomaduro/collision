@@ -251,6 +251,7 @@ class TestCommand extends Command
             return ! Str::startsWith($option, '--env=')
                 && $option != '-q'
                 && $option != '--quiet'
+                && ! in_array($option, ['-n', '--no-interaction', '-v', '-vv', '-vvv', '--verbose'], true)
                 && $option != '--coverage'
                 && $option != '--compact'
                 && $option != '--profile'
@@ -304,6 +305,7 @@ class TestCommand extends Command
                 && $option != '--coverage'
                 && $option != '-q'
                 && $option != '--quiet'
+                && ! in_array($option, ['-n', '--no-interaction'], true)
                 && $option != '--ansi'
                 && $option != '--no-ansi'
                 && ! Str::startsWith($option, '--min')
