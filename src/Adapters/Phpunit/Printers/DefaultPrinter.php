@@ -13,6 +13,7 @@ use NunoMaduro\Collision\Adapters\Phpunit\TestResult;
 use NunoMaduro\Collision\Exceptions\ShouldNotHappen;
 use NunoMaduro\Collision\Exceptions\TestOutcome;
 use Pest\Collision\Events;
+use Pest\Kernel;
 use Pest\Result;
 use PHPUnit\Event\Code\Test;
 use PHPUnit\Event\Code\TestMethod;
@@ -334,9 +335,12 @@ final class DefaultPrinter
      */
     public function testRunnerWarningTriggered(TestRunnerWarningTriggered $event): void
     {
-        if (! str_starts_with($event->message(), 'No tests found in class')) {
-            $this->style->writeWarning($event->message());
+        // Pest ignores test cases without tests, while PHPUnit fails the run because of them.
+        if (class_exists(Kernel::class, false) && str_starts_with($event->message(), 'No tests found in class')) {
+            return;
         }
+
+        $this->style->writeWarning($event->message());
     }
 
     /**

@@ -327,4 +327,28 @@ EOF;
               Tests:    1 warning, 1 passed (2 assertions)
             OUTPUT, $process->getOutput());
     }
+
+    #[Test]
+    public function it_shows_the_warning_that_fails_phpunit_on_test_cases_without_tests(): void
+    {
+        $process = new Process([
+            './vendor/bin/phpunit',
+            '--no-configuration',
+            '--bootstrap',
+            'vendor/autoload.php',
+            'tests/TestCaseWithoutTests',
+            '--no-output',
+            '--colors=never',
+        ], __DIR__.'/../../..', [
+            'COLLISION_PRINTER' => 'DefaultPrinter',
+            'COLLISION_IGNORE_DURATION' => 'true',
+        ]);
+
+        $process->run();
+
+        $this->assertConsoleOutputContainsString(
+            'WARN  No tests found in class "TestCaseWithoutTests\EmptyTest".',
+            $process->getOutput(),
+        );
+    }
 }
