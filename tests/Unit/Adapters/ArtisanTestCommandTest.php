@@ -260,6 +260,11 @@ EOF;
 
         $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--bail', '--group', 'environmentNoCVParallel']);
 
+        if (version_compare(\Pest\version(), '4.0.0', '<')) {
+            // Pest 3 ignores --colors=never in parallel mode.
+            $output = (string) preg_replace('/\e\[[\d;]*m/', '', $output);
+        }
+
         $this->assertStringContainsString('Tests:    1 passed (5 assertions)', $output);
     }
 }
