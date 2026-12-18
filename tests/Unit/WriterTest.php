@@ -309,6 +309,22 @@ EOF;
         $this->assertStringNotContainsString("\e[", $output);
     }
 
+    #[Test]
+    public function it_writes_exceptions_without_a_file(): void
+    {
+        $exception = new \Error('Unknown named parameter $foo');
+        (new \ReflectionProperty(\Error::class, 'file'))->setValue($exception, '');
+
+        $writer = $this->createWriter();
+        $writer->ignoreFilesIn(['/vendor/']);
+        $writer->write(new Inspector($exception));
+
+        $output = $writer->getOutput()->fetch();
+
+        $this->assertStringContainsString('Unknown named parameter $foo', $output);
+        $this->assertStringNotContainsString('at :0', $output);
+    }
+
     protected function createWriter()
     {
         $output = new BufferedOutput;
