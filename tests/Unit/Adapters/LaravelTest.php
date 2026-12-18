@@ -82,6 +82,22 @@ class LaravelTest extends TestCase
     }
 
     #[Test]
+    public function it_stops_retries_like_the_original_exception_handler(): void
+    {
+        if (! method_exists(Handler::class, 'dontRetry')) {
+            $this->markTestSkipped('Laravel below 13 cannot stop job retries by exception.');
+        }
+
+        $app = $this->createApplication();
+        $originalExceptionHandler = $app->make(ExceptionHandlerContract::class)->dontRetry(InvalidArgumentException::class);
+
+        $exceptionHandler = new ExceptionHandler($app, $originalExceptionHandler);
+
+        $this->assertTrue($exceptionHandler->shouldStopRetries(new InvalidArgumentException));
+        $this->assertFalse($exceptionHandler->shouldStopRetries(new Exception));
+    }
+
+    #[Test]
     public function it_renders_to_the_original_exception_handler(): void
     {
         $app = $this->createApplication();

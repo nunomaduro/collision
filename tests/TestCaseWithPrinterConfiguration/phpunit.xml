@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         bootstrap="../../vendor/autoload.php">
+    <php>
+        <server name="COLLISION_PRINTER" value="DefaultPrinter"/>
+    </php>
+</phpunit>

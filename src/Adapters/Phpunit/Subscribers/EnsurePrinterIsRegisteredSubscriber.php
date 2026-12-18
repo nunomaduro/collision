@@ -301,8 +301,9 @@ if (class_exists(Version::class) && (int) Version::series() >= 10) {
          */
         public static function register(): void
         {
+            // PHPUnit reads phpunit.xml after the autoloader, so notify() checks COLLISION_PRINTER again.
             $shouldRegister = self::$registered === false
-                && isset($_SERVER['COLLISION_PRINTER']);
+                && (isset($_SERVER['COLLISION_PRINTER']) || defined('PHPUNIT_COMPOSER_INSTALL'));
 
             if ($shouldRegister) {
                 self::$registered = true;

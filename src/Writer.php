@@ -178,7 +178,7 @@ final class Writer
                     foreach ($this->ignore as $ignore) {
                         if (is_string($ignore)) {
                             // Ensure paths are linux-style (like the ones on $this->ignore)
-                            $sanitizedPath = (string) str_replace('\\', '/', $frame->getFile());
+                            $sanitizedPath = (string) str_replace('\\', '/', $frame->getFile() ?? '');
                             if (preg_match($ignore, $sanitizedPath)) {
                                 return false;
                             }
@@ -257,7 +257,7 @@ final class Writer
      */
     private function renderEditor(Frame $frame): self
     {
-        if ($frame->getFile() !== 'Unknown') {
+        if (! in_array($frame->getFile(), [null, 'Unknown'], true)) {
             $file = $this->getFileRelativePath((string) $frame->getFile());
 
             // getLine() might return null so cast to int to get 0 instead
@@ -265,6 +265,10 @@ final class Writer
             $this->render('at <fg=green>'.$file.'</>'.':<fg=green>'.$line.'</>');
 
             $content = $this->highlighter->highlight((string) $frame->getFileContents(), (int) $frame->getLine());
+
+            if (! $this->output->isDecorated()) {
+                $content = (string) preg_replace('/\e\[[\d;]*m/', '', $content);
+            }
 
             $this->output->writeln($content);
         }
@@ -306,7 +310,9 @@ final class Writer
 
             if ($vendorFrames > 0) {
                 $this->output->writeln(
-                    sprintf("      \e[2m+%s vendor frames \e[22m", $vendorFrames)
+                    $this->output->isDecorated()
+                        ? sprintf("      \e[2m+%s vendor frames \e[22m", $vendorFrames)
+                        : sprintf('      +%s vendor frames', $vendorFrames)
                 );
                 $vendorFrames = 0;
             }

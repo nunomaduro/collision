@@ -17,7 +17,7 @@
 
 Collision was created by, and is maintained by **[Nuno Maduro](https://github.com/nunomaduro)**, and is a package designed to give you beautiful error reporting when interacting with your app through the command line.
 
-* It's included on **[Laravel](https://laravel.com)**, the most popular free, open-source PHP framework in the world.
+* It ships with every new **[Laravel](https://laravel.com)** application. Laravel is the most popular free, open-source PHP framework in the world.
 * Built on top of the **[Whoops](https://github.com/filp/whoops)** error handler.
 * Supports [Laravel](https://github.com/laravel/laravel), [Symfony](https://symfony.com), [PHPUnit](https://github.com/sebastianbergmann/phpunit), and many other frameworks.
 
@@ -49,7 +49,7 @@ composer require nunomaduro/collision --dev
  9.x, 10.x  | 6.x       |                  |               |
  10.x       | 6.x       | 9.x              | 1.x           |
  10.x       | 7.x       | 10.x             | 2.x           |
- 11.x, 12.x | 8.x       | 10.x, 11.x, 12.x, 13.x | 2.x, 3.x, 4.x, 5.x |
+ 11.x, 12.x, 13.x | 8.x | 11.x, 12.x, 13.x | 3.x, 4.x, 5.x |
 
 As an example, here is how to require Collision on Laravel 8.x:
 

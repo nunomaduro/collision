@@ -62,4 +62,24 @@ EOF;
 
         $this->assertStringContainsString($expect, strip_tags($testException->getMessage()));
     }
+
+    #[Test]
+    public function it_keeps_the_custom_message_when_shortening_contains_error_messages(): void
+    {
+        $message = <<<'EOF'
+My custom message.
+Failed asserting that 'bar' [ASCII](length: 3) contains "foo" [ASCII](length: 3).
+EOF;
+
+        $expect = <<<'EOF'
+My custom message.
+Expected: bar
+
+  To contain: foo
+EOF;
+
+        $testException = new TestException(new Throwable(self::class, $message, 'description', '', null), false);
+
+        $this->assertStringStartsWith($expect, strip_tags($testException->getMessage()));
+    }
 }

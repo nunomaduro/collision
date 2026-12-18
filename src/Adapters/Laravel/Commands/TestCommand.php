@@ -16,8 +16,11 @@ use ParaTest\Options;
 use ParaTest\ParaTestCommand;
 use RuntimeException;
 use SebastianBergmann\Environment\Console;
+use Symfony\Component\Console\Exception\ExceptionInterface;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Input\InputDefinition;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\Process;
 
@@ -38,6 +41,7 @@ class TestCommand extends Command
         {--compact : Indicates whether the compact printer should be used}
         {--coverage : Indicates whether code coverage information should be collected}
         {--min= : Indicates the minimum threshold enforcement for code coverage}
+        {--exactly= : Indicates the exact threshold enforcement for code coverage}
         {--p|parallel : Indicates if the tests should run in parallel}
         {--profile : Lists top 10 slowest tests}
         {--recreate-databases : Indicates if the test databases should be re-created}
@@ -63,6 +67,36 @@ class TestCommand extends Command
         parent::__construct();
 
         $this->ignoreValidationErrors();
+    }
+
+    /**
+     * Run the console command.
+     *
+     * PHPUnit and ParaTest options and test paths are not part of this command's
+     * definition, and Symfony stops parsing at the first of them. Keep parsing past
+     * them, so this command's own options work in any position.
+     */
+    public function run(InputInterface $input, OutputInterface $output): int
+    {
+        if ($input instanceof ArgvInput) {
+            $interactive = $input->isInteractive();
+
+            $input = new class(['artisan', ...$input->getRawTokens()]) extends ArgvInput
+            {
+                protected function parseToken(string $token, bool $parseOptions): bool
+                {
+                    try {
+                        return parent::parseToken($token, $parseOptions);
+                    } catch (ExceptionInterface) {
+                        return $parseOptions;
+                    }
+                }
+            };
+
+            $input->setInteractive($interactive);
+        }
+
+        return parent::run($input, $output);
     }
 
     /**
@@ -143,6 +177,19 @@ class TestCommand extends Command
                     number_format($coverage, 1),
                     number_format((float) $this->option('min'), 1)
                 ));
+            } elseif ($this->option('exactly') !== null) {
+                $truncatedExactly = floor((float) $this->option('exactly') * 10) / 10;
+                $truncatedCoverage = floor($coverage * 10) / 10;
+
+                $exitCode = (int) ($truncatedCoverage !== $truncatedExactly);
+
+                if ($exitCode === 1) {
+                    $this->output->writeln(sprintf(
+                        "\n  <fg=white;bg=red;options=bold> FAIL </> Code coverage not exactly:<fg=red;options=bold> %s %%</>. Expected:<fg=white;options=bold> %s %%</>.",
+                        number_format($truncatedCoverage, 1),
+                        number_format($truncatedExactly, 1)
+                    ));
+                }
             }
         }
 
@@ -218,15 +265,32 @@ class TestCommand extends Command
             return ! Str::startsWith($option, '--env=')
                 && $option != '-q'
                 && $option != '--quiet'
+                && ! in_array($option, ['-n', '--no-interaction', '-v', '-vv', '-vvv', '--verbose'], true)
                 && $option != '--coverage'
                 && $option != '--compact'
                 && $option != '--profile'
                 && $option != '--ansi'
                 && $option != '--no-ansi'
-                && ! Str::startsWith($option, '--min');
+                && ! Str::startsWith($option, '--min')
+                && ! Str::startsWith($option, '--exactly');
         }));
 
-        return array_merge($this->commonArguments(), ['--configuration='.$this->getConfigurationFile()], $options);
+        return array_merge($this->commonArguments(), $this->configurationArguments($options), $options);
+    }
+
+    /**
+     * Get the configuration argument, unless the given options already set one.
+     *
+     * @param  array<int, mixed>  $options
+     * @return array<int, string>
+     */
+    protected function configurationArguments($options)
+    {
+        if (preg_grep('/^(--configuration(=|$)|-c)/', $options) !== []) {
+            return [];
+        }
+
+        return ['--configuration='.$this->getConfigurationFile()];
     }
 
     /**
@@ -256,20 +320,22 @@ class TestCommand extends Command
                 && $option != '--coverage'
                 && $option != '-q'
                 && $option != '--quiet'
+                && ! in_array($option, ['-n', '--no-interaction'], true)
                 && $option != '--ansi'
                 && $option != '--no-ansi'
                 && ! Str::startsWith($option, '--min')
+                && ! Str::startsWith($option, '--exactly')
                 && ! Str::startsWith($option, '-p')
                 && ! Str::startsWith($option, '--compact')
                 && ! Str::startsWith($option, '--parallel')
                 && ! Str::startsWith($option, '--recreate-databases')
                 && ! Str::startsWith($option, '--drop-databases')
                 && ! Str::startsWith($option, '--without-databases')
-                && ! Str::startsWith($option, '--without-cache');
+                && ! Str::startsWith($option, '--without-cache')
+                && $option != '--profile';
         }));
 
-        $options = array_merge($this->commonArguments(), [
-            '--configuration='.$this->getConfigurationFile(),
+        $options = array_merge($this->commonArguments(), $this->configurationArguments($options), [
             "--runner=\Illuminate\Testing\ParallelRunner",
         ], $options);
 
@@ -289,6 +355,11 @@ class TestCommand extends Command
             $cacheDirectory = sys_get_temp_dir().DIRECTORY_SEPARATOR.'__laravel_test_cache_directory';
             $options[] = '--cache-directory';
             $options[] = $cacheDirectory;
+        }
+
+        // ParaTest has no --profile option, but Pest's parallel runner does.
+        if ($this->usingPest() && $this->option('profile')) {
+            $options[] = '--profile';
         }
 
         return $options;

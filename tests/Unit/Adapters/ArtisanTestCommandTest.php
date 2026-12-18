@@ -48,6 +48,30 @@ class ArtisanTestCommandTest extends TestCase
     }
 
     #[Test]
+    public function test_exactly_coverage(): void
+    {
+        $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--coverage', '--group', 'coverage'], 0);
+        $this->assertMatchesRegularExpression('/Total: ([\d.]+) %/', $output);
+        preg_match('/Total: ([\d.]+) %/', $output, $matches);
+
+        $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--coverage', '--exactly='.$matches[1], '--group', 'coverage'], 0);
+        $this->assertStringContainsString('Total: ', $output);
+        $this->assertStringNotContainsString('Code coverage not exactly', $output);
+
+        $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--coverage', '--exactly=100', '--group', 'coverage'], 1);
+        $this->assertStringContainsString('Total: ', $output);
+        $this->assertStringContainsString('Code coverage not exactly', $output);
+
+        $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--coverage', '--exactly=100', '--parallel', '--group', 'coverage'], 1);
+        $this->assertStringContainsString('Total: ', $output);
+        $this->assertStringContainsString('Code coverage not exactly', $output);
+
+        $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--coverage', '--min=99', '--exactly=0', '--group', 'coverage'], 1);
+        $this->assertStringContainsString('Code coverage below expected', $output);
+        $this->assertStringNotContainsString('Code coverage not exactly', $output);
+    }
+
+    #[Test]
     public function test_hide_full_coverage(): void
     {
         $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--coverage', '--compact', '--group', 'coverage'], 0);
@@ -111,6 +135,28 @@ EOF
         $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--drop-databases', '--group', 'environmentTesting']);
     }
 
+    #[Test]
+    public function test_configuration(): void
+    {
+        $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--configuration', 'tests/LaravelApp/phpunit.xml', '--filter=test_pass_example']);
+        $this->assertStringNotContainsString('cannot be used more than once', $output);
+
+        $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--configuration=tests/LaravelApp/phpunit.xml', '--filter=test_pass_example']);
+    }
+
+    #[Test]
+    public function test_parallel_profile(): void
+    {
+        $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--profile', '--filter=test_pass_example']);
+    }
+
+    #[Test]
+    public function test_console_options(): void
+    {
+        $this->runTests(['./tests/LaravelApp/artisan', 'test', '--no-interaction', '--verbose', '--filter=test_pass_example']);
+        $this->runTests(['./tests/LaravelApp/artisan', 'test', '-n', '--parallel', '--filter=test_pass_example']);
+    }
+
     #[AfterClass]
     public static function cleanUp()
     {
@@ -136,6 +182,7 @@ EOF
 
         $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--group', 'environmentNoCVParallel']);
         $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--recreate-databases', '--group', 'environmentNoCVParallelRecreate']);
+        $this->runTests(['./tests/LaravelApp/artisan', 'test', '--group', 'environmentNoCVParallelRecreate', '--parallel', '--recreate-databases']);
         $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--drop-databases', '--group', 'environmentNoCVParallelDrop']);
 
         // With Custom Variables (-c)
@@ -198,7 +245,7 @@ EOF;
         ]);
 
         expect($output)
-            ->toContain('Tests:    2 deprecated, 2 warnings, 1 risky, 1 incomplete, 2 notices, 1 todo, 1 skipped, 3 passed (9 assertions)')
+            ->toContain('Tests:    1 deprecated, 2 warnings, 1 risky, 1 incomplete, 2 notices, 1 todo, 1 skipped, 4 passed (9 assertions)')
             ->toContain('Top 10 slowest tests:')
             ->toContain('Tests\Feature\ExampleTest > pass example')
             ->toContain('% of ');

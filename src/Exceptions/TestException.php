@@ -55,7 +55,7 @@ final class TestException
             preg_match($pattern, $message, $matches, PREG_OFFSET_CAPTURE, 0);
 
             if (count($matches) === 3) {
-                $message = $this->shortenMessage($matches, $key);
+                $message = substr($message, 0, $matches[0][1]).$this->shortenMessage($matches, $key);
 
                 break;
             }
