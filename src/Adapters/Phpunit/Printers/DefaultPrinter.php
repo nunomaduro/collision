@@ -19,6 +19,7 @@ use PHPUnit\Event\Code\Test;
 use PHPUnit\Event\Code\TestMethod;
 use PHPUnit\Event\Code\ThrowableBuilder;
 use PHPUnit\Event\Telemetry\Info;
+use PHPUnit\Event\Test\AfterLastTestMethodErrored;
 use PHPUnit\Event\Test\BeforeFirstTestMethodErrored;
 use PHPUnit\Event\Test\ConsideredRisky;
 use PHPUnit\Event\Test\DeprecationTriggered;
@@ -282,6 +283,14 @@ final class DefaultPrinter
      * Listen to the test errored event.
      */
     public function testBeforeFirstTestMethodErrored(BeforeFirstTestMethodErrored $event): void
+    {
+        $this->state->add(TestResult::fromBeforeFirstTestMethodErrored($event));
+    }
+
+    /**
+     * Listen to the test errored event.
+     */
+    public function testAfterLastTestMethodErrored(AfterLastTestMethodErrored $event): void
     {
         $this->state->add(TestResult::fromBeforeFirstTestMethodErrored($event));
     }

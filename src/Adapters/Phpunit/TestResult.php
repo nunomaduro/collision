@@ -9,6 +9,7 @@ use NunoMaduro\Collision\Exceptions\ShouldNotHappen;
 use PHPUnit\Event\Code\Test;
 use PHPUnit\Event\Code\TestMethod;
 use PHPUnit\Event\Code\Throwable;
+use PHPUnit\Event\Test\AfterLastTestMethodErrored;
 use PHPUnit\Event\Test\BeforeFirstTestMethodErrored;
 
 /**
@@ -173,9 +174,9 @@ final class TestResult
     }
 
     /**
-     * Creates a new test from the given test case.
+     * Creates a new test from an error in a test class's before-first or after-last hook.
      */
-    public static function fromBeforeFirstTestMethodErrored(BeforeFirstTestMethodErrored $event): self
+    public static function fromBeforeFirstTestMethodErrored(BeforeFirstTestMethodErrored|AfterLastTestMethodErrored $event): self
     {
         if (is_subclass_of($event->testClassName(), HasPrintableTestCaseName::class)) {
             $testCaseName = $event->testClassName()::getPrintableTestCaseName();

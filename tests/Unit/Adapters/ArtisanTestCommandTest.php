@@ -267,4 +267,16 @@ EOF;
 
         $this->assertStringContainsString('Tests:    1 passed (5 assertions)', $output);
     }
+
+    #[Test]
+    public function test_tear_down_after_class_error(): void
+    {
+        $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', 'tests/LaravelApp/tests/Fixtures/ExampleWithTearDownAfterClassErrorTest.php'], 2);
+
+        $this->assertStringContainsString('Error in tearDownAfterClass', $output);
+
+        $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', 'tests/LaravelApp/tests/Fixtures/ExampleWithTearDownAfterClassErrorTest.php'], 2);
+
+        $this->assertStringContainsString('Error in tearDownAfterClass', $output);
+    }
 }
