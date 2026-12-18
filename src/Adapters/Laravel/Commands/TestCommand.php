@@ -259,7 +259,22 @@ class TestCommand extends Command
                 && ! Str::startsWith($option, '--min');
         }));
 
-        return array_merge($this->commonArguments(), ['--configuration='.$this->getConfigurationFile()], $options);
+        return array_merge($this->commonArguments(), $this->configurationArguments($options), $options);
+    }
+
+    /**
+     * Get the configuration argument, unless the given options already set one.
+     *
+     * @param  array<int, mixed>  $options
+     * @return array<int, string>
+     */
+    protected function configurationArguments($options)
+    {
+        if (preg_grep('/^(--configuration(=|$)|-c)/', $options) !== []) {
+            return [];
+        }
+
+        return ['--configuration='.$this->getConfigurationFile()];
     }
 
     /**
@@ -301,8 +316,7 @@ class TestCommand extends Command
                 && ! Str::startsWith($option, '--without-cache');
         }));
 
-        $options = array_merge($this->commonArguments(), [
-            '--configuration='.$this->getConfigurationFile(),
+        $options = array_merge($this->commonArguments(), $this->configurationArguments($options), [
             "--runner=\Illuminate\Testing\ParallelRunner",
         ], $options);
 

@@ -111,6 +111,15 @@ EOF
         $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--drop-databases', '--group', 'environmentTesting']);
     }
 
+    #[Test]
+    public function test_configuration(): void
+    {
+        $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--configuration', 'tests/LaravelApp/phpunit.xml', '--filter=test_pass_example']);
+        $this->assertStringNotContainsString('cannot be used more than once', $output);
+
+        $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--configuration=tests/LaravelApp/phpunit.xml', '--filter=test_pass_example']);
+    }
+
     #[AfterClass]
     public static function cleanUp()
     {
