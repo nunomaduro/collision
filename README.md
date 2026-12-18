@@ -17,7 +17,7 @@
 
 Collision was created by, and is maintained by **[Nuno Maduro](https://github.com/nunomaduro)**, and is a package designed to give you beautiful error reporting when interacting with your app through the command line.
 
-* It's included on **[Laravel](https://laravel.com)**, the most popular free, open-source PHP framework in the world.
+* It ships with every new **[Laravel](https://laravel.com)** application. Laravel is the most popular free, open-source PHP framework in the world.
 * Built on top of the **[Whoops](https://github.com/filp/whoops)** error handler.
 * Supports [Laravel](https://github.com/laravel/laravel), [Symfony](https://symfony.com), [PHPUnit](https://github.com/sebastianbergmann/phpunit), and many other frameworks.
 
