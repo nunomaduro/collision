@@ -351,4 +351,27 @@ EOF;
             $process->getOutput(),
         );
     }
+
+    #[Test]
+    public function it_uses_the_printer_when_phpunit_xml_enables_it(): void
+    {
+        $process = new Process([
+            './vendor/bin/phpunit',
+            '-c',
+            'tests/TestCaseWithPrinterConfiguration/phpunit.xml',
+            'tests/TestCaseWithoutTests/PassTest.php',
+            '--no-output',
+            '--colors=never',
+        ], __DIR__.'/../../..', [
+            'COLLISION_PRINTER' => false,
+            'COLLISION_IGNORE_DURATION' => 'true',
+        ]);
+
+        $process->run();
+
+        $this->assertConsoleOutputContainsString(<<<'OUTPUT'
+               PASS  TestCaseWithoutTests\PassTest
+              ✓ pass
+            OUTPUT, $process->getOutput());
+    }
 }
