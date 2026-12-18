@@ -16,6 +16,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Tests\FakeProgram\HelloWorldFile1;
 use Tests\FakeProgram\HelloWorldFile4;
 use Tests\FakeProgram\HelloWorldFile5;
+use Tests\FakeProgram\vendor\HelloWorldVendorFile;
 use Whoops\Exception\Frame;
 use Whoops\Exception\Inspector;
 
@@ -281,7 +282,7 @@ EOF;
   1   tests/FakeProgram/HelloWorldFile5.php:11
       Tests\FakeProgram\FakeRenderableOnCollisionEditorException::("Fail custom editor description")
 
-  2   tests/Unit/WriterTest.php:260
+  2   tests/Unit/WriterTest.php:261
       Tests\FakeProgram\HelloWorldFile5::say()
 
 
@@ -292,6 +293,49 @@ EOF;
                 ->fetch(),
             $result
         );
+    }
+
+    #[Test]
+    public function it_does_not_color_the_editor_when_the_output_is_not_decorated(): void
+    {
+        $color = $this->createPartialMock(ConsoleColor::class, ['isSupported']);
+        $color->method('isSupported')->willReturn(true);
+
+        $writer = new Writer(new NullSolutionsRepository, new BufferedOutput, null, new Highlighter($color));
+        $writer->write(new Inspector(HelloWorldFile1::say()));
+
+        $output = $writer->getOutput()->fetch();
+
+        $this->assertStringContainsString('return new FakeException', $output);
+        $this->assertStringNotContainsString("\e[", $output);
+    }
+
+    #[Test]
+    public function it_writes_exceptions_without_a_file(): void
+    {
+        $exception = new \Error('Unknown named parameter $foo');
+        (new \ReflectionProperty(\Error::class, 'file'))->setValue($exception, '');
+
+        $writer = $this->createWriter();
+        $writer->ignoreFilesIn(['/vendor/']);
+        $writer->write(new Inspector($exception));
+
+        $output = $writer->getOutput()->fetch();
+
+        $this->assertStringContainsString('Unknown named parameter $foo', $output);
+        $this->assertStringNotContainsString('at :0', $output);
+    }
+
+    #[Test]
+    public function it_does_not_dim_vendor_frames_when_the_output_is_not_decorated(): void
+    {
+        $writer = $this->createWriter();
+        $writer->write(new Inspector(HelloWorldVendorFile::say()));
+
+        $output = $writer->getOutput()->fetch();
+
+        $this->assertStringContainsString('+1 vendor frames', $output);
+        $this->assertStringNotContainsString("\e[", $output);
     }
 
     protected function createWriter()

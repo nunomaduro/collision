@@ -8,11 +8,13 @@ use Exception;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Debug\ExceptionHandler as ExceptionHandlerContract;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Exceptions\Handler;
 use NunoMaduro\Collision\Adapters\Laravel\CollisionServiceProvider;
 use NunoMaduro\Collision\Adapters\Laravel\ExceptionHandler;
 use NunoMaduro\Collision\Adapters\Laravel\Inspector;
 use NunoMaduro\Collision\Provider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use Symfony\Component\Console\Exception\InvalidArgumentException;
@@ -80,6 +82,22 @@ class LaravelTest extends TestCase
     }
 
     #[Test]
+    public function it_stops_retries_like_the_original_exception_handler(): void
+    {
+        if (! method_exists(Handler::class, 'dontRetry')) {
+            $this->markTestSkipped('Laravel below 13 cannot stop job retries by exception.');
+        }
+
+        $app = $this->createApplication();
+        $originalExceptionHandler = $app->make(ExceptionHandlerContract::class)->dontRetry(InvalidArgumentException::class);
+
+        $exceptionHandler = new ExceptionHandler($app, $originalExceptionHandler);
+
+        $this->assertTrue($exceptionHandler->shouldStopRetries(new InvalidArgumentException));
+        $this->assertFalse($exceptionHandler->shouldStopRetries(new Exception));
+    }
+
+    #[Test]
     public function it_renders_to_the_original_exception_handler(): void
     {
         $app = $this->createApplication();
@@ -127,7 +145,7 @@ class LaravelTest extends TestCase
     /**
      * Creates a new instance of Laravel Application.
      *
-     * @return \PHPUnit\Framework\MockObject\MockObject
+     * @return MockObject
      */
     private function createApplication()
     {
@@ -138,7 +156,7 @@ class LaravelTest extends TestCase
         $app->singleton(
             ExceptionHandlerContract::class,
             function () use ($app) {
-                return new \Illuminate\Foundation\Exceptions\Handler($app);
+                return new Handler($app);
             }
         );
 

@@ -6,6 +6,7 @@ namespace NunoMaduro\Collision\Adapters\Laravel;
 
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Debug\ExceptionHandler as ExceptionHandlerContract;
+use Illuminate\Foundation\Exceptions\ReportableHandler;
 use NunoMaduro\Collision\Provider;
 use Symfony\Component\Console\Exception\ExceptionInterface as SymfonyConsoleExceptionInterface;
 use Throwable;
@@ -18,14 +19,14 @@ final class ExceptionHandler implements ExceptionHandlerContract
     /**
      * Holds an instance of the application exception handler.
      *
-     * @var \Illuminate\Contracts\Debug\ExceptionHandler
+     * @var ExceptionHandlerContract
      */
     protected $appExceptionHandler;
 
     /**
      * Holds an instance of the container.
      *
-     * @var \Illuminate\Contracts\Container\Container
+     * @var Container
      */
     protected $container;
 
@@ -86,9 +87,20 @@ final class ExceptionHandler implements ExceptionHandlerContract
     }
 
     /**
+     * Determine if the exception should stop job retries.
+     *
+     * @return bool
+     */
+    public function shouldStopRetries(Throwable $e)
+    {
+        return method_exists($this->appExceptionHandler, 'shouldStopRetries')
+            && $this->appExceptionHandler->shouldStopRetries($e);
+    }
+
+    /**
      * Register a reportable callback.
      *
-     * @return \Illuminate\Foundation\Exceptions\ReportableHandler
+     * @return ReportableHandler
      */
     public function reportable(callable $reportUsing)
     {

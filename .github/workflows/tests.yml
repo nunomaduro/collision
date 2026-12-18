@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: '0 0 * * *'
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
@@ -15,14 +18,29 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php: ['8.2', '8.3', '8.4', '8.5']
-        laravel: ['11.0', '12.0']
+        php: ['8.2', '8.3', '8.4', '8.5', '8.6']
+        laravel: ['11.0', '12.0', '13.0']
         symfony: ['7.4', '8.0']
         pest: ['3.0.0', '4.0.0']
         exclude:
-          - symfony: '8.0' # pending laravel 13...
+          - laravel: '11.0'
+            symfony: '8.0'
+          - laravel: '12.0'
+            symfony: '8.0'
+          - laravel: '13.0'
+            symfony: '7.4'
           - php: '8.2'
             pest: '4.0.0'
+          - php: '8.2'
+            laravel: '13.0'
+          - php: '8.3'
+            laravel: '13.0'
+          - php: '8.6'
+            pest: '4.0.0'
+          - php: '8.6'
+            laravel: '11.0'
+          - php: '8.6'
+            laravel: '12.0'
 
     name: PHP ${{ matrix.php }} - Pest ${{ matrix.pest }} - Laravel ${{ matrix.laravel }} - Symfony ${{ matrix.symfony }}
 
@@ -38,15 +56,15 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v5
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Setup PHP
-      uses: shivammathur/setup-php@v2
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
       with:
         php-version: ${{ matrix.php }}
         extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, gd, pdo_mysql, fileinfo, ftp, redis, memcached, gmp
         tools: composer:v2
-        coverage: xdebug
+        coverage: pcov
 
     - name: Setup Problem Matchers
       run: |
@@ -58,7 +76,7 @@ jobs:
       run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
 
     - name: Cache Composer dependencies
-      uses: actions/cache@v4
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.composer-cache.outputs.dir }}
         key: ${{ runner.os }}-php-${{ matrix.php }}-composer-${{ hashFiles('**/composer.json') }}
@@ -67,6 +85,10 @@ jobs:
 
     - name: Set Collision version
       run: composer config version "8.x-dev"
+
+    - name: Allow Laravel 11, whose releases all have security advisories
+      if: matrix.laravel == '11.0'
+      run: composer config audit.block-insecure false
 
     - name: Set Laravel
       run: composer require laravel/framework:^${{ matrix.laravel }} --dev --no-interaction --no-update
@@ -88,13 +110,24 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php: ['8.2', '8.3', '8.4', '8.5']
-        laravel: ['11.0', '12.0']
+        php: ['8.2', '8.3', '8.4', '8.5', '8.6']
+        laravel: ['11.0', '12.0', '13.0']
         symfony: ['7.4', '8.0']
         phpunit: ['11.0.0', '12.0.0']
         exclude:
-          - symfony: '8.0' # pending laravel 13...
+          - laravel: '11.0'
+            symfony: '8.0'
+          - laravel: '12.0'
+            symfony: '8.0'
+          - laravel: '13.0'
+            symfony: '7.4'
           - php: '8.2'
+            phpunit: '12.0.0'
+          - php: '8.2'
+            laravel: '13.0'
+          - php: '8.3'
+            laravel: '13.0'
+          - php: '8.6'
             phpunit: '12.0.0'
 
     name: PHP ${{ matrix.php }} - PHPUnit ${{ matrix.phpunit }} - Laravel ${{ matrix.laravel }} - Symfony ${{ matrix.symfony }}
@@ -111,15 +144,15 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v5
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Setup PHP
-      uses: shivammathur/setup-php@v2
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
       with:
         php-version: ${{ matrix.php }}
         extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, gd, pdo_mysql, fileinfo, ftp, redis, memcached, gmp
         tools: composer:v2
-        coverage: xdebug
+        coverage: pcov
 
     - name: Setup Problem Matchers
       run: |
@@ -131,7 +164,7 @@ jobs:
       run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
 
     - name: Cache Composer dependencies
-      uses: actions/cache@v4
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.composer-cache.outputs.dir }}
         key: ${{ runner.os }}-php-${{ matrix.php }}-composer-${{ hashFiles('**/composer.json') }}
@@ -140,6 +173,10 @@ jobs:
 
     - name: Set Collision version
       run: composer config version "8.x-dev"
+
+    - name: Allow Laravel 11, whose releases all have security advisories
+      if: matrix.laravel == '11.0'
+      run: composer config audit.block-insecure false
 
     - name: Set Laravel
       run: composer require laravel/framework:^${{ matrix.laravel }} --dev --no-interaction --no-update
