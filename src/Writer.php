@@ -310,7 +310,9 @@ final class Writer
 
             if ($vendorFrames > 0) {
                 $this->output->writeln(
-                    sprintf("      \e[2m+%s vendor frames \e[22m", $vendorFrames)
+                    $this->output->isDecorated()
+                        ? sprintf("      \e[2m+%s vendor frames \e[22m", $vendorFrames)
+                        : sprintf('      +%s vendor frames', $vendorFrames)
                 );
                 $vendorFrames = 0;
             }
