@@ -120,6 +120,16 @@ EOF
         $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--configuration=tests/LaravelApp/phpunit.xml', '--filter=test_pass_example']);
     }
 
+    #[Test]
+    public function test_parallel_profile(): void
+    {
+        $output = $this->runTests(['./tests/LaravelApp/artisan', 'test', '--parallel', '--profile', '--filter=test_pass_example']);
+
+        if (file_exists('./vendor/bin/pest')) {
+            $this->assertStringContainsString('Top 10 slowest tests:', $output);
+        }
+    }
+
     #[AfterClass]
     public static function cleanUp()
     {

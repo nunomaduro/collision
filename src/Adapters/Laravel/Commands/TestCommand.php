@@ -313,7 +313,8 @@ class TestCommand extends Command
                 && ! Str::startsWith($option, '--recreate-databases')
                 && ! Str::startsWith($option, '--drop-databases')
                 && ! Str::startsWith($option, '--without-databases')
-                && ! Str::startsWith($option, '--without-cache');
+                && ! Str::startsWith($option, '--without-cache')
+                && $option != '--profile';
         }));
 
         $options = array_merge($this->commonArguments(), $this->configurationArguments($options), [
@@ -336,6 +337,11 @@ class TestCommand extends Command
             $cacheDirectory = sys_get_temp_dir().DIRECTORY_SEPARATOR.'__laravel_test_cache_directory';
             $options[] = '--cache-directory';
             $options[] = $cacheDirectory;
+        }
+
+        // ParaTest has no --profile option, but Pest's parallel runner does.
+        if ($this->usingPest() && $this->option('profile')) {
+            $options[] = '--profile';
         }
 
         return $options;
