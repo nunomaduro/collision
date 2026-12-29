@@ -12,6 +12,7 @@ use NunoMaduro\Collision\Contracts\SolutionsRepository;
 use NunoMaduro\Collision\Exceptions\TestException;
 use NunoMaduro\Collision\SolutionsRepositories\NullSolutionsRepository;
 use Spatie\Ignition\Contracts\Solution;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Tests\Unit\WriterTest;
@@ -204,7 +205,10 @@ final class Writer
     {
         /** @var Throwable|TestException $exception */
         $exception = $inspector->getException();
-        $message = rtrim($exception->getMessage());
+        // The message of a test exception is escaped already, as it contains the tags of its diff.
+        $message = $exception instanceof TestException
+            ? rtrim($exception->getMessage(), " \n\r\t\v")
+            : OutputFormatter::escape(rtrim($exception->getMessage()));
         $class = $exception instanceof TestException
             ? $exception->getClassName()
             : $inspector->getExceptionName();
@@ -270,7 +274,7 @@ final class Writer
                 $content = (string) preg_replace('/\e\[[\d;]*m/', '', $content);
             }
 
-            $this->output->writeln($content);
+            $this->output->writeln($content, OutputInterface::OUTPUT_RAW);
         }
 
         return $this;
@@ -305,7 +309,7 @@ final class Writer
             $line = $frame->getLine();
             $class = empty($frame->getClass()) ? '' : $frame->getClass().'::';
             $function = $frame->getFunction();
-            $args = $this->argumentFormatter->format($frame->getArgs());
+            $args = OutputFormatter::escape($this->argumentFormatter->format($frame->getArgs()));
             $pos = str_pad((string) ((int) $i + 1), 4, ' ');
 
             if ($vendorFrames > 0) {
