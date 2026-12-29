@@ -7,6 +7,7 @@ namespace NunoMaduro\Collision\Exceptions;
 use PHPUnit\Event\Code\Throwable;
 use PHPUnit\Framework\ExpectationFailedException;
 use ReflectionClass;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
  * @internal
@@ -51,30 +52,31 @@ final class TestException
             'Not to contain' => '/Failed asserting that \'(.*)\' \[[\w-]+\]\(length: [\d]+\) does not contain "(.*)"/s',
         ];
 
+        $shortened = '';
+
         foreach ($regexes as $key => $pattern) {
             preg_match($pattern, $message, $matches, PREG_OFFSET_CAPTURE, 0);
 
             if (count($matches) === 3) {
-                $message = substr($message, 0, $matches[0][1]).$this->shortenMessage($matches, $key);
+                $message = substr($message, 0, $matches[0][1]);
+                $shortened = $this->shortenMessage($matches, $key);
 
                 break;
             }
         }
 
         // Diffs...
-        if (str_contains($message, self::DIFF_SEPARATOR)) {
-            $diff = '';
-            $lines = explode(PHP_EOL, explode(self::DIFF_SEPARATOR, $message)[1]);
+        $diff = '';
 
-            foreach ($lines as $line) {
+        if (str_contains($message, self::DIFF_SEPARATOR)) {
+            [$message, $lines] = explode(self::DIFF_SEPARATOR, $message, 2);
+
+            foreach (explode(PHP_EOL, $lines) as $line) {
                 $diff .= $this->colorizeLine($line, str_starts_with($line, '-') ? 'red' : 'green').PHP_EOL;
             }
-
-            $message = str_replace(explode(self::DIFF_SEPARATOR, $message)[1], $diff, $message);
-            $message = str_replace(self::DIFF_SEPARATOR, '', $message);
         }
 
-        return $message;
+        return OutputFormatter::escape($message).$diff.$shortened;
     }
 
     private function shortenMessage(array $matches, string $key): string
@@ -188,6 +190,6 @@ final class TestException
 
     private function colorizeLine(string $line, string $color): string
     {
-        return sprintf('  <fg=%s>%s</>', $color, $line);
+        return sprintf('  <fg=%s>%s</>', $color, OutputFormatter::escape($line));
     }
 }

@@ -16,6 +16,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Tests\FakeProgram\HelloWorldFile1;
 use Tests\FakeProgram\HelloWorldFile4;
 use Tests\FakeProgram\HelloWorldFile5;
+use Tests\FakeProgram\HelloWorldFile6;
 use Tests\FakeProgram\vendor\HelloWorldVendorFile;
 use Whoops\Exception\Frame;
 use Whoops\Exception\Inspector;
@@ -282,7 +283,7 @@ EOF;
   1   tests/FakeProgram/HelloWorldFile5.php:11
       Tests\FakeProgram\FakeRenderableOnCollisionEditorException::("Fail custom editor description")
 
-  2   tests/Unit/WriterTest.php:261
+  2   tests/Unit/WriterTest.php:262
       Tests\FakeProgram\HelloWorldFile5::say()
 
 
@@ -336,6 +337,22 @@ EOF;
 
         $this->assertStringContainsString('+1 vendor frames', $output);
         $this->assertStringNotContainsString("\e[", $output);
+    }
+
+    #[Test]
+    public function it_does_not_interpret_console_tags(): void
+    {
+        ini_set('zend.exception_ignore_args', '0');
+        $inspector = new Inspector(HelloWorldFile6::say('</error>'));
+        ini_restore('zend.exception_ignore_args');
+
+        ($writer = $this->createWriter())->write($inspector);
+
+        $output = $writer->getOutput()->fetch();
+
+        $this->assertStringContainsString('  Hello </error>, <info>\<b\></info>', $output);
+        $this->assertStringContainsString('return new FakeException("Hello $name, <info>\<b\></info>");', $output);
+        $this->assertStringContainsString('HelloWorldFile6::say("</error>")', $output);
     }
 
     protected function createWriter()
