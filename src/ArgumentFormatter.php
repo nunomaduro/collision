@@ -25,8 +25,7 @@ final class ArgumentFormatter
                     $result[] = '"'.(mb_strlen($argument) > self::MAX_STRING_LENGTH ? mb_substr($argument, 0, self::MAX_STRING_LENGTH).'...' : $argument).'"';
                     break;
                 case is_array($argument):
-                    $associative = array_keys($argument) !== range(0, count($argument) - 1);
-                    if ($recursive && $associative && count($argument) <= 5) {
+                    if ($recursive && count($argument) <= 5 && ($argument === [] || ! array_is_list($argument))) {
                         $result[] = '['.$this->format($argument, false).']';
                     }
                     break;
